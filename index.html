@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>タスク管理アプリ</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', sans-serif;
+    background: #f5fbf7;
+    color: #2d3748;
+    min-height: 100vh;
+    zoom: 0.9;
+  }
+
+  /* Header */
+  .header {
+    background: #71b280;
+    color: white;
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+  }
+  .header h1 { font-size: 1.4rem; font-weight: 700; letter-spacing: 0.05em; }
+  .header-date { font-size: 0.95rem; opacity: 0.85; font-weight: 500; letter-spacing: 0.15em; }
+
+  /* Layout */
+  .container { max-width: 900px; margin: 0 auto; padding: 20px 16px; }
+
+  /* Upcoming Banner */
+  .upcoming-section {
+    background: white;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  }
+  .upcoming-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .upcoming-section h2 {
+    font-size: 0.9rem;
+    color: #718096;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .view-toggle {
+    display: flex;
+    gap: 4px;
+  }
+  .view-toggle button {
+    background: #f0f4f8;
+    border: none;
+    border-radius: 8px;
+    padding: 4px 12px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    color: #718096;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .view-toggle button.active {
+    background: #71b280;
+    color: white;
+  } border: none;
+    border-radius: 10px;
+    padding: 11px 28px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .btn-add:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-add:active { transform: translateY(0); }
+
+  /* Task List */
+  .tasks-section {
+    background: white;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  }
+  .tasks-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tasks-header h2 {
+    font-size: 0.9rem;
+    color: #718096;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .filter-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    background: #f0f4f8;
+    border: none;
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    color: #718096;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .filter-btn.active {
+    background: #71b280;
+    color: white;
+  }
+
+  .task-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 12px;
+    margin-bottom: 8px;
+    border: 2px solid #f0f4f8;
+    transition: all 0.2s;
+    background: #fafafa;
+  }
+  .task-item:hover { border-color: #c3dafe; background: white; }
+  .task-item.done { opacity: 0.5; }
+  .task-item.urgent { border-left: 4px solid #fc8181; }
+  .task-item.soon { border-left: 4px solid #f6ad55; }
+
+  .task-check {
+    width: 22px; height: 22px;
+    border: 2px solid #cbd5e0;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+    margin-top: 1px;
+  }
+  .task-check:hover { border-color: #667eea; }
+  .task-check.checked {
+    background: #667eea;
+    border-color: #667eea;
+  }
+  .task-check.checked::after {
+    content: '✓';
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .task-body { flex: 1; min-width: 0; }
+  .task-name {
+    font-size: 0.95rem;
+    font-weight: 500;
+    margin-bottom: 4px;
+    word-break: break-word;
+  }
+  .task-item.done .task-name { text-decoration: line-through; color: #a0aec0; }
+
+  .task-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 600;
+  }
+  .badge-cat-仕事 { background: #dbeafe; color: #1d4ed8; }
+  .badge-cat-プライベート { background: #fce7f3; color: #be185d; }
+  .badge-cat-勉強 { background: #fef3c7; color: #b45309; }
+  .badge-cat-その他 { background: #d1fae5; color: #065f46; }
+  .deadline-badge {
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+  .deadline-overdue { color: #e53e3e; }
+  .deadline-today { color: #dd6b20; }
+  .deadline-soon { color: #d69e2e; }
+  .deadline-normal { color: #718096; }
+
+  .task-delete {
+    background: none;
+    border: none;
+    color: #cbd5e0;
+    cursor: pointer;
+    font-size: 1.1rem;
+    padding: 2px 6px;
+    border-radius: 6px;
+    transition: color 0.2s, background 0.2s;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+  .task-delete:hover { color: #e53e3e; background: #fff5f5; }
+  .task-item.highlight {
+    animation: highlightPulse 1.8s ease;
+  }
+  @keyframes highlightPulse {
+    0%   { background: #c6f6d5; box-shadow: 0 0 0 3px #71b280; }
+    60%  { background: #c6f6d5; box-shadow: 0 0 0 3px #71b280; }
+    100% { background: ''; box-shadow: none; }
+  }
+  .task-edit {
+    background: none;
+    border: none;
+    color: #cbd5e0;
+    cursor: pointer;
+    font-size: 0.95rem;
+    padding: 2px 6px;
+    border-radius: 6px;
+    transition: color 0.2s, background 0.2s;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+  .task-edit:hover { color: #71b280; background: #f0fdf4; }
+
+  /* Edit Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.35);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    width: 90%;
+    max-width: 480px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+  }
+  .modal h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #2d3748;
+    margin-bottom: 16px;
+  }
+  .modal-field { margin-bottom: 12px; }
+  .modal-field label {
+    display: block;
+    font-size: 0.78rem;
+    color: #718096;
+    margin-bottom: 4px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+  .modal-field input, .modal-field select {
+    width: 100%;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 0.92rem;
+    font-family: inherit;
+    color: #2d3748;
+    background: #f7fafc;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .modal-field input:focus, .modal-field select:focus {
+    border-color: #71b280;
+    background: white;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 18px;
+  }
+  .btn-cancel {
+    background: #f0f4f8;
+    color: #718096;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 20px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-save {
+    background: #71b280;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 20px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-save:hover { opacity: 0.9; }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #cbd5e0;
+  }
+  .empty-state .emoji { font-size: 2.5rem; margin-bottom: 10px; }
+  .empty-state p { font-size: 0.9rem; }
+
+  /* Deadline warning strip */
+  .warning-strip {
+    display: none;
+    background: #fff5f5;
+    border: 2px solid #fc8181;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    color: #c53030;
+    font-size: 0.88rem;
+    font-weight: 600;
+    align-items: center;
+    gap: 8px;
+  }
+  .warning-strip.show { display: flex; }
+
+  /* Setup banner */
+  .setup-banner {
+    background: #fffbeb;
+    border: 2px solid #f6ad55;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    font-size: 0.88rem;
+    color: #92400e;
+  }
+  .setup-banner strong { display: block; margin-bottom: 6px; font-size: 0.95rem; }
+  .setup-banner input {
+    width: 100%;
+    margin-top: 8px;
+    border: 1.5px solid #f6ad55;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.88rem;
+    color: #2d3748;
+    background: white;
+    outline: none;
+  }
+  .setup-banner button {
+    margin-top: 8px;
+    background: #71b280;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 18px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Sync status */
+  .sync-status {
+    font-size: 0.78rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-left: 10px;
+    font-weight: 500;
+  }
+  .sync-ok { background: #d1fae5; color: #065f46; }
+  .sync-ing { background: #fef3c7; color: #b45309; }
+  .sync-err { background: #fee2e2; color: #991b1b; }
+
+  @media (max-width: 600px) {
+    .form-row { flex-direction: column; }
+    .date-input, .priority-select, .category-select { flex: 1; }
+    .timeline-day { min-width: 90px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div style="display:flex;align-items:center;gap:10px;">
+    <h1>タスク</h1>
+    <span class="sync-status" id="syncStatus"></span>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <div class="header-date" id="headerDate"></div>
+    <button onclick="showSetup()" style="background:none;border:none;color:rgba(255,255,255,0.75);cursor:pointer;font-size:0.85rem;padding:4px 6px;transition:color 0.2s;" onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.75)'">⚙</button>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Setup banner -->
+  <div class="setup-banner" id="setupBanner" style="display:none">
+    <strong>⚙️ Google Sheets URLを設定してください</strong>
+    Apps ScriptのウェブアプリURLを貼り付けて「保存」を押してください。
+    <input type="text" id="gasUrlInput" placeholder="https://script.google.com/macros/s/..." />
+    <button onclick="saveGasUrl()">保存して接続</button>
+  </div>
+
+  <!-- Warning strip for urgent tasks -->
+  <div class="warning-strip" id="warningStrip">
+    <span>⚠️</span>
+    <span id="warningText"></span>
+  </div>
+
+  <!-- Timeline / Upcoming view -->
+  <div class="upcoming-section">
+    <div class="upcoming-header">
+      <h2 id="upcomingTitle">📅 月カレンダー</h2>
+      <div class="view-toggle">
+        <button id="btnTimeline" onclick="switchView('timeline')">7日間</button>
+        <button class="active" id="btnCalendar" onclick="switchView('calendar')">月カレンダー</button>
+      </div>
+    </div>
+    <div id="timeline" style="display:none"></div>
+    <div id="calendarView">
+      <div class="calendar-nav">
+        <button onclick="changeMonth(-1)">&#8249;</button>
+        <div class="cal-title" id="calTitle"></div>
+        <button onclick="changeMonth(1)">&#8250;</button>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+  </div>
+
+  <!-- Add task form -->
+  <div class="add-section">
+    <h2>＋ タスクを追加</h2>
+    <div class="add-form">
+      <div class="form-row">
+        <input type="text" class="task-name-input" id="taskName" placeholder="タスク名を入力…" />
+      </div>
+      <div class="form-row">
+        <input type="date" class="date-input" id="taskDeadline" />
+        <select id="taskTimeHour" class="time-select">
+          <option value="">時間</option>
+        </select>
+        <select id="taskTimeMin" class="time-select">
+          <option value="">--</option>
+          <option value="00">00分</option>
+          <option value="10">10分</option>
+          <option value="20">20分</option>
+          <option value="30">30分</option>
+          <option value="40">40分</option>
+          <option value="50">50分</option>
+        </select>
+        <input type="text" id="taskMemo" placeholder="メモ（任意）" style="flex:1;min-width:130px;" />
+        <select class="priority-select" id="taskPriority">
+          <option value="medium">優先度：中</option>
+          <option value="high">🔴 優先度：高</option>
+          <option value="low">🟢 優先度：低</option>
+        </select>
+        <select class="category-select" id="taskCategory">
+          <option value="仕事">💼 仕事</option>
+          <option value="プライベート">🏠 プライベート</option>
+          <option value="勉強">📚 勉強</option>
+          <option value="その他">📌 その他</option>
+        </select>
+        <button class="btn-add" onclick="addTask()">追加する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Modal -->
+  <div class="modal-overlay" id="editModal">
+    <div class="modal">
+      <h3>✏️ タスクを編集</h3>
+      <div class="modal-field">
+        <label>タスク名</label>
+        <input type="text" id="editName" />
+      </div>
+      <div class="modal-field">
+        <label>期限</label>
+        <input type="date" id="editDeadline" />
+      </div>
+      <div class="modal-field">
+        <label>時間</label>
+        <div style="display:flex;gap:6px;">
+          <select id="editTimeHour" style="flex:1;">
+            <option value="">--</option>
+          </select>
+          <select id="editTimeMin" style="flex:1;">
+            <option value="">--</option>
+            <option value="00">00分</option>
+            <option value="10">10分</option>
+            <option value="20">20分</option>
+            <option value="30">30分</option>
+            <option value="40">40分</option>
+            <option value="50">50分</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-field">
+        <label>メモ</label>
+        <input type="text" id="editMemo" placeholder="メモを入力…" />
+      </div>
+      <div class="modal-field">
+        <label>優先度</label>
+        <select id="editPriority">
+          <option value="high">🔴 高</option>
+          <option value="medium">🟡 中</option>
+          <option value="low">🟢 低</option>
+        </select>
+      </div>
+      <div class="modal-field">
+        <label>カテゴリ</label>
+        <select id="editCategory">
+          <option value="仕事">💼 仕事</option>
+          <option value="プライベート">🏠 プライベート</option>
+          <option value="勉強">📚 勉強</option>
+          <option value="その他">📌 その他</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeEdit()">キャンセル</button>
+        <button class="btn-save" onclick="saveEdit()">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Task list -->
+  <div class="tasks-section">
+    <div class="tasks-header">
+      <h2>📝 タスク一覧</h2>
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="setFilter('all', this)">すべて</button>
+        <button class="filter-btn" onclick="setFilter('active', this)">未完了</button>
+        <button class="filter-btn" onclick="setFilter('urgent', this)">🔴 急ぎ</button>
+        <button class="filter-btn" onclick="setFilter('nodate', this)">日付なし</button>
+        <button class="filter-btn" onclick="setFilter('done', this)">✅ 完了</button>
+      </div>
+    </div>
+    <div id="taskList"></div>
+  </div>
+
+</div>
+
+<script>
+// =============================================
+// 設定
+// =============================================
+let GAS_URL = localStorage.getItem('gasUrl') || '';
+let tasks = [];
+let currentFilter = 'all';
+let isSyncing = false;
+let sheetsLoaded = false; // Sheetsから正常に読み込めたか
+
+const today = new Date();
+today.setHours(0,0,0,0);
+
+// =============================================
+// GAS URL 設定
+// =============================================
+function showSetup() {
+  const banner = document.getElementById('setupBanner');
+  banner.style.display = 'block';
+  if (GAS_URL) document.getElementById('gasUrlInput').value = GAS_URL;
+  banner.scrollIntoView({ behavior: 'smooth' });
+}
+
+function saveGasUrl() {
+  const url = document.getElementById('gasUrlInput').value.trim();
+  if (!url.startsWith('https://script.google.com')) {
+    alert('正しいURLを入力してください');
+    return;
+  }
+  GAS_URL = url;
+  localStorage.setItem('gasUrl', GAS_URL);
+  document.getElementById('setupBanner').style.display = 'none';
+  loadTasks();
+}
+
+// =============================================
+// データ読み込み（Google Sheets から）
+// =============================================
+async function loadTasks() {
+  if (!GAS_URL) {
+    document.getElementById('setupBanner').style.display = 'block';
+    renderAll();
+    return;
+  }
+  setSyncStatus('ing');
+  try {
+    const res = await fetch(GAS_URL);
+    const data = await res.json();
+    if (data.status === 'ok') {
+      sheetsLoaded = true;
+      tasks = data.tasks.map(t => {
+        // deadlineをYYYY-MM-DD形式に統一する
+        if (t.deadline) {
+          const dl = String(t.deadline);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(dl)) {
+            // すでに正しい形式
+            t.deadline = dl;
+          } else {
+            // ISO形式・Date文字列など → ローカル日付に変換
+            const d = new Date(dl);
+            if (!isNaN(d)) {
+              const y = d.getFullYear();
+              const m = String(d.getMonth()+1).padStart(2,'0');
+              const dd = String(d.getDate()).padStart(2,'0');
+              t.deadline = `${y}-${m}-${dd}`;
+            } else {
+              t.deadline = '';
+            }
+          }
+        } else {
+          t.deadline = '';
+        }
+        // idを数値に統一する
+        t.id = Number(t.id);
+        // doneをbooleanに統一する
+        t.done = t.done === true || t.done === 'true' || t.done === 'TRUE';
+        return t;
+      });
+      // 正常取得できたらキャッシュア更新
+      localStorage.setItem('tasks_cache', JSON.stringify(tasks));
+      setSyncStatus('ok');
+    } else {
+      throw new Error(data.message);
+    }
+  } catch (e) {
+    setSyncStatus('err');
+    sheetsLoaded = false;
+    // オフライン時はキャッシュを表示（保存はしない）
+    tasks = JSON.parse(localStorage.getItem('tasks_cache') || '[]');
+  }
+  renderAll();
+}
+
+// =============================================
+// データ保存（Google Sheets へ）
+// =============================================
+let pendingSave = false;
+
+async function saveTasks() {
+  // 常にローカルキャッシュに保存
+  localStorage.setItem('tasks_cache', JSON.stringify(tasks));
+  // Sheetsから正常に読み込めていない場合は保存しない（上書き防止）
+  if (!GAS_URL || !sheetsLoaded) return;
+
+  if (isSyncing) {
+    // 保存中の場合は「再保存が必要」フラグを立てて待つ
+    pendingSave = true;
+    return;
+  }
+
+  isSyncing = true;
+  pendingSave = false;
+  setSyncStatus('ing');
+
+  try {
+    // 送信直前に最新のキャッシュを使う
+    const snapshot = JSON.parse(localStorage.getItem('tasks_cache') || '[]');
+    const res = await fetch(GAS_URL, {
+      method: 'POST',
+      body: JSON.stringify({ tasks: snapshot }),
+    });
+    const data = await res.json();
+    if (data.status === 'ok') {
+      localStorage.setItem('tasks_cache', JSON.stringify(tasks));
+      setSyncStatus('ok');
+    } else {
+      throw new Error(data.message);
+    }
+  } catch (e) {
+    setSyncStatus('err');
+  } finally {
+    isSyncing = false;
+    // 保存中に変更があった場合は再保存する
+    if (pendingSave) {
+      pendingSave = false;
+      await saveTasks();
+    }
+  }
+}
+
+function setSyncStatus(state) {
+  const el = document.getElementById('syncStatus');
+  if (state === 'ok')  { el.className = 'sync-status sync-ok';  el.textContent = '✓ 同期済み'; }
+  if (state === 'ing') { el.className = 'sync-status sync-ing'; el.textContent = '⟳ 同期中…'; }
+  if (state === 'err') { el.className = 'sync-status sync-err'; el.textContent = '✕ 同期失敗'; }
+}
+
+// =============================================
+// ユーティリティ
+// =============================================
+function formatDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${dd}`;
+}
+
+function dayLabel(d) {
+  return ['日','月','火','水','木','金','土'][d.getDay()];
+}
+
+function diffDays(dateStr) {
+  if (!dateStr) return null;
+  const d = new Date(dateStr + 'T00:00:00');
+  return Math.round((d - today) / (1000*60*60*24));
+}
+
+function deadlineLabel(dateStr, done) {
+  if (!dateStr || done) return '';
+  const diff = diffDays(dateStr);
+  const d = new Date(dateStr + 'T00:00:00');
+  const label = `${d.getMonth()+1}/${d.getDate()}(${dayLabel(d)})`;
+  if (diff < 0) return `<span class="deadline-badge deadline-overdue">⚡ 期限切れ (${label})</span>`;
+  if (diff === 0) return `<span class="deadline-badge deadline-today">🔔 今日まで (${label})</span>`;
+  if (diff === 1) return `<span class="deadline-badge deadline-soon">⏰ 明日まで (${label})</span>`;
+  if (diff <= 3) return `<span class="deadline-badge deadline-soon">📅 ${diff}日後 (${label})</span>`;
+  return `<span class="deadline-badge deadline-normal">📅 ${label}</span>`;
+}
+
+function isUrgent(task) {
+  if (task.done || !task.deadline) return false;
+  const diff = diffDays(task.deadline);
+  return diff !== null && diff <= 1;
+}
+function isSoon(task) {
+  if (task.done || !task.deadline) return false;
+  const diff = diffDays(task.deadline);
+  return diff !== null && diff <= 3 && diff > 1;
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// =============================================
+// タスク操作
+// =============================================
+async function addTask() {
+  const name = document.getElementById('taskName').value.trim();
+  if (!name) { document.getElementById('taskName').focus(); return; }
+  const h = document.getElementById('taskTimeHour').value;
+  const m = document.getElementById('taskTimeMin').value;
+  const task = {
+    id: Date.now(),
+    name,
+    deadline: document.getElementById('taskDeadline').value,
+    time: (h && m !== '') ? `${h}:${m}` : '',
+    memo: document.getElementById('taskMemo').value.trim(),
+    priority: document.getElementById('taskPriority').value,
+    category: document.getElementById('taskCategory').value,
+    done: false,
+    created: new Date().toISOString()
+  };
+  tasks.unshift(task);
+  document.getElementById('taskName').value = '';
+  document.getElementById('taskDeadline').value = '';
+  document.getElementById('taskTimeHour').value = '';
+  document.getElementById('taskTimeMin').value = '';
+  document.getElementById('taskMemo').value = '';
+  renderAll();
+  document.getElementById('taskName').focus();
+  await saveTasks();
+}
+
+let editingId = null;
+
+function openEdit(id) {
+  const t = tasks.find(t => t.id == id);
+  if (!t) return;
+  editingId = id;
+  // 時間ドロップダウンの選択肢を生成（初回のみ）
+  const hourSel = document.getElementById('editTimeHour');
+  if (hourSel.options.length === 1) {
+    for (let h = 0; h < 24; h++) {
+      const o = document.createElement('option');
+      o.value = String(h).padStart(2,'0');
+      o.textContent = `${h}時`;
+      hourSel.appendChild(o);
+    }
+  }
+  document.getElementById('editName').value = t.name;
+  document.getElementById('editDeadline').value = t.deadline || '';
+  if (t.time && t.time.includes(':')) {
+    const [eh, em] = t.time.split(':');
+    document.getElementById('editTimeHour').value = eh;
+    document.getElementById('editTimeMin').value = em;
+  } else {
+    document.getElementById('editTimeHour').value = '';
+    document.getElementById('editTimeMin').value = '';
+  }
+  document.getElementById('editMemo').value = t.memo || '';
+  document.getElementById('editPriority').value = t.priority;
+  document.getElementById('editCategory').value = t.category;
+  document.getElementById('editModal').classList.add('show');
+  setTimeout(() => document.getElementById('editName').focus(), 50);
+}
+
+function closeEdit() {
+  editingId = null;
+  document.getElementById('editModal').classList.remove('show');
+}
+
+async function saveEdit() {
+  const t = tasks.find(t => t.id == editingId);
+  if (!t) return;
+  t.name = document.getElementById('editName').value.trim() || t.name;
+  t.deadline = document.getElementById('editDeadline').value;
+  const eh = document.getElementById('editTimeHour').value;
+  const em = document.getElementById('editTimeMin').value;
+  t.time = (eh && em !== '') ? `${eh}:${em}` : '';
+  t.memo = document.getElementById('editMemo').value.trim();
+  t.priority = document.getElementById('editPriority').value;
+  t.category = document.getElementById('editCategory').value;
+  closeEdit();
+  renderAll();
+  await saveTasks();
+}
+
+async function toggleDone(id) {
+  const t = tasks.find(t => t.id == id);
+  if (t) { t.done = !t.done; renderAll(); await saveTasks(); }
+}
+
+async function deleteTask(id) {
+  tasks = tasks.filter(t => t.id != id);
+  renderAll();
+  await saveTasks();
+}
+
+// =============================================
+// ビュー切り替え
+// =============================================
+let currentView = 'calendar';
+let calendarYear = today.getFullYear();
+let calendarMonth = today.getMonth();
+
+function switchView(view) {
+  currentView = view;
+  document.getElementById('timeline').style.display = view === 'timeline' ? '' : 'none';
+  document.getElementById('calendarView').style.display = view === 'calendar' ? '' : 'none';
+  document.getElementById('btnTimeline').classList.toggle('active', view === 'timeline');
+  document.getElementById('btnCalendar').classList.toggle('active', view === 'calendar');
+  document.getElementById('upcomingTitle').textContent = view === 'timeline' ? '📅 直近7日間の予定' : '📅 月カレンダー';
+  if (view === 'calendar') renderCalendar();
+}
+
+function changeMonth(delta) {
+  calendarMonth += delta;
+  if (calendarMonth > 11) { calendarMonth = 0; calendarYear++; }
+  if (calendarMonth < 0)  { calendarMonth = 11; calendarYear--; }
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const days = ['日','月','火','水','木','金','土'];
+  document.getElementById('calTitle').textContent =
+    `${calendarYear}年 ${calendarMonth + 1}月`;
+
+  const grid = document.getElementById('calendarGrid');
+  grid.innerHTML = '';
+
+  // 曜日ヘッダー
+  days.forEach(d => {
+    const cell = document.createElement('div');
+    cell.className = 'cal-header-cell';
+    cell.textContent = d;
+    grid.appendChild(cell);
+  });
+
+  const firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
+  const lastDate = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+  const prevLast = new Date(calendarYear, calendarMonth, 0).getDate();
+
+  const todayStr2 = formatDate(today);
+
+  // 前月の余白
+  for (let i = 0; i < firstDay; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell other-month';
+    const d = prevLast - firstDay + 1 + i;
+    cell.innerHTML = `<div class="cal-date">${d}</div>`;
+    grid.appendChild(cell);
+  }
+
+  // 当月
+  for (let d = 1; d <= lastDate; d++) {
+    const dateObj = new Date(calendarYear, calendarMonth, d);
+    const ds = formatDate(dateObj);
+    const dow = dateObj.getDay();
+    const isToday = ds === todayStr2;
+    const dayTasks = tasks.filter(t => !t.done && t.deadline === ds);
+
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell' +
+      (isToday ? ' today' : '') +
+      (dow === 0 ? ' sunday' : '') +
+      (dow === 6 ? ' saturday' : '');
+
+    const dateEl = isToday
+      ? `<div class="cal-date"><div style="background:#71b280;color:white;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.72rem;">${d}</div></div>`
+      : `<div class="cal-date">${d}</div>`;
+
+    const taskEls = dayTasks.map(t =>
+      `<div class="cal-task priority-${t.priority}" title="${escapeHtml(t.name)}" onclick="highlightTask(${t.id})" style="cursor:pointer;">${escapeHtml(t.name)}</div>`
+    ).join('');
+
+    cell.innerHTML = dateEl + taskEls;
+    grid.appendChild(cell);
+  }
+
+  // 翌月の余白
+  const total = firstDay + lastDate;
+  const remain = total % 7 === 0 ? 0 : 7 - (total % 7);
+  for (let i = 1; i <= remain; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell other-month';
+    cell.innerHTML = `<div class="cal-date">${i}</div>`;
+    grid.appendChild(cell);
+  }
+}
+
+// =============================================
+// フィルター
+// =============================================
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTaskList();
+}
+
+// =============================================
+// 描画
+// =============================================
+function renderAll() {
+  renderHeader();
+  renderWarning();
+  renderTimeline();
+  if (currentView === 'calendar') renderCalendar();
+  renderTaskList();
+}
+
+function renderHeader() {
+  const days = ['日','月','火','水','木','金','土'];
+  const d = new Date();
+  document.getElementById('headerDate').textContent =
+    `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 ${days[d.getDay()]}`;
+}
+
+function renderWarning() {
+  const urgent = tasks.filter(t => !t.done && t.deadline && diffDays(t.deadline) < 0);
+  const todayTasks = tasks.filter(t => !t.done && t.deadline && diffDays(t.deadline) === 0);
+  const strip = document.getElementById('warningStrip');
+  if (urgent.length > 0) {
+    strip.classList.add('show');
+    strip.style.background = '#fff5f5';
+    strip.style.borderColor = '#fc8181';
+    strip.style.color = '#c53030';
+    document.getElementById('warningText').textContent =
+      `期限切れのタスクが ${urgent.length} 件あります。`;
+  } else if (todayTasks.length > 0) {
+    strip.classList.add('show');
+    strip.style.background = '#fffaf0';
+    strip.style.borderColor = '#f6ad55';
+    strip.style.color = '#c05621';
+    document.getElementById('warningText').textContent =
+      `今日が締め切りのタスクが ${todayTasks.length} 件あります。`;
+  } else {
+    strip.classList.remove('show');
+  }
+}
+
+function renderTimeline() {
+  const tl = document.getElementById('timeline');
+  tl.innerHTML = '';
+  for (let i = -1; i <= 6; i++) {
+    const d = new Date(today);
+    d.setDate(d.getDate() + i);
+    const ds = formatDate(d);
+    const dayTasks = tasks.filter(t => !t.done && t.deadline === ds);
+    const div = document.createElement('div');
+    div.className = 'timeline-day';
+    if (i === 0) div.classList.add('today');
+    if (i < 0) div.classList.add('overdue');
+    const labelText = i < 0 ? '期限切れ' : i === 0 ? '今日' : i === 1 ? '明日' : `${i}日後`;
+    div.innerHTML = `
+      <div class="day-label">${labelText}</div>
+      <div class="day-date">${d.getMonth()+1}/${d.getDate()}/${['日','月','火','水','木','金','土'][d.getDay()]}</div>
+      ${dayTasks.length === 0
+        ? '<div class="no-tasks">なし</div>'
+        : dayTasks.map(t => `<div class="timeline-task priority-${t.priority}" title="${t.name}" onclick="highlightTask(${t.id})" style="cursor:pointer;">${t.time ? `<span style="font-size:0.78em;opacity:0.75;margin-right:3px;">🕐${t.time}</span>` : ''}${escapeHtml(t.name)}</div>`).join('')}
+    `;
+    tl.appendChild(div);
+  }
+}
+
+function highlightTask(id) {
+  // 絞り込みを「すべて」に戻してから該当タスクを表示
+  setFilter('all', document.querySelector('.filter-btn'));
+  setTimeout(() => {
+    const el = document.getElementById(`task-${id}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('highlight');
+    setTimeout(() => el.classList.remove('highlight'), 1900);
+  }, 50);
+}
+
+function renderTaskList() {
+  const list = document.getElementById('taskList');
+  let filtered = [...tasks];
+  if (currentFilter === 'active') filtered = filtered.filter(t => !t.done);
+  else if (currentFilter === 'done') filtered = filtered.filter(t => t.done);
+  else if (currentFilter === 'urgent') filtered = filtered.filter(t => isUrgent(t) || isSoon(t));
+  else if (currentFilter === 'nodate') filtered = filtered.filter(t => !t.done && !t.deadline);
+
+  const prioOrder = { high: 0, medium: 1, low: 2 };
+  filtered.sort((a, b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    if (a.deadline && b.deadline) return a.deadline.localeCompare(b.deadline);
+    if (a.deadline) return -1;
+    if (b.deadline) return 1;
+    return prioOrder[a.priority] - prioOrder[b.priority];
+  });
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="emoji">🎉</div><p>タスクがありません</p></div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(t => {
+    const urgent = isUrgent(t);
+    const soon = !urgent && isSoon(t);
+    const prioLabel = t.priority === 'high' ? '🔴 高' : t.priority === 'low' ? '🟢 低' : '🟡 中';
+    return `
+    <div id="task-${t.id}" class="task-item ${t.done ? 'done' : ''} ${urgent && !t.done ? 'urgent' : ''} ${soon && !t.done ? 'soon' : ''}">
+      <div class="task-check ${t.done ? 'checked' : ''}" onclick="toggleDone(${t.id})"></div>
+      <div class="task-body">
+        <div class="task-name">${escapeHtml(t.name)}</div>
+        <div class="task-meta">
+          <span class="badge badge-cat-${t.category}">${t.category}</span>
+          <span class="badge" style="background:#e2e8f0;color:#4a5568">${prioLabel}</span>
+          ${deadlineLabel(t.deadline, t.done)}
+          ${t.time ? `<span class="deadline-badge deadline-normal" style="color:#5a7aab;">🕐 ${escapeHtml(t.time)}</span>` : ''}
+          ${t.memo ? `<span class="deadline-badge deadline-normal" style="color:#718096;">📝 ${escapeHtml(t.memo)}</span>` : ''}
+        </div>
+      </div>
+      <button class="task-edit" onclick="openEdit(${t.id})" title="編集">✏</button>
+      <button class="task-delete" onclick="deleteTask(${t.id})" title="削除">✕</button>
+    </div>`;
+  }).join('');
+}
+
+// =============================================
+// 起動
+// =============================================
+document.addEventListener('DOMContentLoaded', () => {
+  // 時のドロップダウンを生成
+  ['taskTimeHour', 'editTimeHour'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    for (let h = 0; h < 24; h++) {
+      const o = document.createElement('option');
+      o.value = String(h).padStart(2,'0');
+      o.textContent = `${h}時`;
+      sel.appendChild(o);
+    }
+  });
+
+  document.getElementById('taskName').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) addTask();
+  });
+  document.getElementById('editModal').addEventListener('click', e => {
+    if (e.target === document.getElementById('editModal')) closeEdit();
+  });
+  document.getElementById('editName').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) saveEdit();
+    if (e.key === 'Escape') closeEdit();
+  });
+  if (GAS_URL) {
+    document.getElementById('gasUrlInput').value = GAS_URL;
+  }
+  loadTasks();
+});
+</script>
+</body>
+</html>
